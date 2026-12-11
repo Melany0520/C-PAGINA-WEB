@@ -34,6 +34,21 @@ REFERENCE_WORD_IMAGES.set("amigo", "assets/referencias-lengua-senas/recortes/voc
 REFERENCE_WORD_IMAGES.set("medico", "assets/referencias-lengua-senas/recortes/vocabulario-diario/medico-a.png");
 REFERENCE_WORD_IMAGES.set("profesor", "assets/referencias-lengua-senas/recortes/vocabulario-diario/profesor-a.png");
 const MAX_IMAGE_BYTES = 1024 * 1024;
+const LETTER_PRONUNCIATIONS = {
+  A: "a", B: "be", C: "ce", D: "de", E: "e", F: "efe", G: "ge", H: "hache", I: "i",
+  J: "jota", K: "ka", L: "ele", M: "eme", N: "ene", Ñ: "eñe", O: "o", P: "pe",
+  Q: "cu", R: "erre", S: "ese", T: "te", U: "u", V: "uve", W: "uve doble", X: "equis",
+  Y: "ye", Z: "zeta"
+};
+const SMALL_NUMBER_NAMES = [
+  "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve",
+  "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete",
+  "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés",
+  "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"
+];
+const NUMBER_TENS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+let speechUnavailableNotified = false;
+let speechRequestId = 0;
 let feedbackAudioContext = null;
 const state = {
   words: REFERENCE_WORDS.map((word) => ({
@@ -44,7 +59,7 @@ const state = {
     verified: false
   })),
   resources: { letters: {}, numbers: {} },
-  view: "diccionario",
+  view: "inicio",
   query: "",
   numberRange: "0-20",
   game: "clue",
@@ -97,6 +112,100 @@ function toast(message) {
   state.toastTimer = setTimeout(() => element.classList.remove("visible"), 3200);
 }
 
+function numberName(value) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 0 || number > 100) {
+    throw new RangeError("La voz de números admite valores enteros entre 0 y 100.");
+  }
+  if (number <= 29) return SMALL_NUMBER_NAMES[number];
+  if (number === 100) return "cien";
+  const tens = Math.floor(number / 10);
+  const units = number % 10;
+  return units ? `${NUMBER_TENS[tens]} y ${SMALL_NUMBER_NAMES[units]}` : NUMBER_TENS[tens];
+}
+
+function spanishVoice() {
+  const voices = window.speechSynthesis?.getVoices() || [];
+  const spanishVoices = voices.filter((voice) => /^es(?:[-_]|$)/i.test(voice.lang));
+  const candidates = spanishVoices.length ? spanishVoices : voices;
+  const feminineHints = /female|femenina|mujer|woman|monica|m[oó]nica|paulina|sabina|helena|elena|luc[ií]a|sofia|camila|laura|ximena|marisol/i;
+  const naturalHints = /natural|online|premium/i;
+  return candidates
+    .map((voice) => ({
+      voice,
+      score: (/^es(?:[-_]|$)/i.test(voice.lang) ? 100 : 0) +
+        (feminineHints.test(voice.name) ? 20 : 0) +
+        (naturalHints.test(voice.name) ? 10 : 0) +
+        (voice.default ? 1 : 0)
+    }))
+    .sort((first, second) => second.score - first.score)[0]?.voice || null;
+}
+
+function speakText(text) {
+  const synthesis = window.speechSynthesis;
+  if (!synthesis || typeof SpeechSynthesisUtterance === "undefined") {
+    if (!speechUnavailableNotified) {
+      toast("Este navegador no es compatible con la voz del aprendizaje.");
+      speechUnavailableNotified = true;
+    }
+    return;
+  }
+  const content = String(text).trim();
+  if (!content) return;
+  const requestId = ++speechRequestId;
+  synthesis.cancel();
+  const startSpeech = () => {
+    if (requestId !== speechRequestId) return;
+    const voice = spanishVoice();
+    const utterance = new SpeechSynthesisUtterance(content);
+    utterance.voice = voice;
+    utterance.lang = voice?.lang || "es-ES";
+    utterance.rate = 0.88;
+    utterance.pitch = 1.06;
+    utterance.onerror = (event) => {
+      if (event.error === "interrupted" || event.error === "canceled") return;
+      console.error("No se pudo reproducir la voz del aprendizaje.", event.error);
+      toast("No se pudo reproducir la voz. Comprueba el sonido de tu navegador.");
+    };
+    synthesis.speak(utterance);
+  };
+  if (synthesis.getVoices().length) {
+    startSpeech();
+    return;
+  }
+  let timeoutId;
+  const startWhenReady = () => {
+    window.clearTimeout(timeoutId);
+    synthesis.removeEventListener("voiceschanged", startWhenReady);
+    startSpeech();
+  };
+  synthesis.addEventListener("voiceschanged", startWhenReady, { once: true });
+  timeoutId = window.setTimeout(startWhenReady, 500);
+}
+
+function stopSpeech() {
+  speechRequestId++;
+  window.speechSynthesis?.cancel();
+}
+
+function speakGameQuestion(includeInstructions = false) {
+  const game = state.gameState;
+  if (!game || state.view !== "juegos") return;
+  if (game.question >= game.questionCount) {
+    speakText(`Reto terminado. ¡Buen trabajo! Tu resultado: ${game.correct} de ${game.questionCount} respuestas correctas.`);
+    return;
+  }
+  const isCompleteGame = game.game === "complete";
+  const questionTitle = isCompleteGame ? "Completa la palabra." : "¿Qué palabra es?";
+  const instructions = includeInstructions && !game.instructionsSpoken
+    ? isCompleteGame
+      ? "Instrucción: observa la palabra y elige la letra que falta."
+      : "Instrucción: observa la ilustración y elige la palabra correcta."
+    : "";
+  game.instructionsSpoken = true;
+  speakText(`${instructions} Pregunta ${game.question + 1} de ${game.questionCount}. ${questionTitle}`);
+}
+
 function announce(message) {
   document.getElementById("dictionaryResults").setAttribute("aria-label", message);
 }
@@ -115,13 +224,15 @@ function scoreRecords() {
 }
 
 async function loadAppData() {
+  const vocabularyUrl = new URL("./data/vocabulario.json", document.baseURI);
+  const resourcesUrl = new URL("./data/recursos-verificados.json", document.baseURI);
   try {
     const [vocabularyResponse, resourcesResponse] = await Promise.all([
-      fetch("data/vocabulario.json", { cache: "no-store" }),
-      fetch("data/recursos-verificados.json", { cache: "no-store" })
+      fetch(vocabularyUrl, { cache: "no-store" }),
+      fetch(resourcesUrl, { cache: "no-store" })
     ]);
     if (!vocabularyResponse.ok || !resourcesResponse.ok) {
-      throw new Error(`No se pudieron leer los datos JSON (HTTP ${vocabularyResponse.status}/${resourcesResponse.status}).`);
+      throw new Error(`No se pudieron leer ${vocabularyUrl.pathname} (HTTP ${vocabularyResponse.status}) ni ${resourcesUrl.pathname} (HTTP ${resourcesResponse.status}).`);
     }
     const [vocabulary, resources] = await Promise.all([vocabularyResponse.json(), resourcesResponse.json()]);
     if (!Array.isArray(vocabulary.words) || vocabulary.words.length === 0 || !Array.isArray(vocabulary.categories) ||
@@ -142,10 +253,19 @@ async function loadAppData() {
     renderFavorites();
     renderGame();
     updateGameScore();
+    if (state.view === "juegos") speakGameQuestion(true);
   } catch (error) {
     console.error("No se pudieron cargar los datos de SEÑAS CONECTA.", error);
+    const message = error instanceof TypeError
+      ? location.protocol === "file:"
+        ? "Los datos JSON necesitan un servidor local. Abre index.html con Live Server; no lo abras como archivo."
+        : `${error.message} Comprueba que ${vocabularyUrl.pathname} y ${resourcesUrl.pathname} existan y se sirvan desde el mismo origen.`
+      : error.message;
+    const serverHint = location.protocol === "file:"
+      ? ""
+      : " Abre el proyecto con Live Server y revisa los archivos de la carpeta data.";
     document.getElementById("appMain").insertAdjacentHTML("afterbegin",
-      `<div class="load-error" role="alert">${escapeHTML(error.message)} Abre el proyecto con Live Server y revisa los archivos de la carpeta data.</div>`);
+      `<div class="load-error" role="alert">${escapeHTML(message)}${serverHint}</div>`);
   }
 }
 
@@ -155,7 +275,9 @@ function wordId(word) {
 
 function navigate(view) {
   if (!document.getElementById(`view-${view}`)) return;
+  stopSpeech();
   state.view = view;
+  document.body.classList.toggle("galaxy-home", view === "inicio");
   document.querySelectorAll("[data-view]").forEach((section) => {
     const active = section.dataset.view === view;
     section.hidden = !active;
@@ -172,6 +294,7 @@ function navigate(view) {
   document.getElementById("sidebar").classList.remove("mobile-open");
   document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (view === "juegos") speakGameQuestion(true);
 }
 
 function toggleFavorite(type, value, { notify = true } = {}) {
@@ -247,8 +370,8 @@ function educationalIllustration(word) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function referenceImageMarkup(image, label, sourceLabel) {
-  return `<span class="reference-card-image"><img src="${escapeHTML(image)}" alt="Referencia visual ${escapeHTML(label)} · ${escapeHTML(sourceLabel)}" data-reference-image><span class="reference-card-badge">${escapeHTML(sourceLabel)}</span></span>`;
+function referenceImageMarkup(image, label) {
+  return `<span class="reference-card-image"><img src="${escapeHTML(image)}" alt="Referencia visual ${escapeHTML(label)}" data-reference-image></span>`;
 }
 
 function applyImageFallbacks(root = document) {
@@ -326,13 +449,12 @@ function renderLetters() {
     const image = resourceImage(null, "letters", letter);
     const reference = image ? "" : referenceImage("letters", letter);
     const imageMarkup = image ? safeImageMarkup(image, `letra ${letter}`)
-      : reference ? referenceImageMarkup(reference, `letra ${letter}`, "Variante no confirmada")
+      : reference ? referenceImageMarkup(reference, `letra ${letter}`)
         : pendingImage(`letra ${letter}`, "letter");
-    const status = image ? "Imagen verificada" : reference ? "Referencia visual" : "Imagen pendiente";
-    return `<button type="button" class="letter-card${isFavorite("letter", letter) ? " is-favorite" : ""}" data-letter="${escapeHTML(letter)}" aria-label="Ver letra ${escapeHTML(letter)}${reference ? ", variante no confirmada" : image ? ", imagen verificada" : ", imagen pendiente"}">
+    return `<button type="button" class="letter-card${isFavorite("letter", letter) ? " is-favorite" : ""}" data-letter="${escapeHTML(letter)}" aria-label="Ver letra ${escapeHTML(letter)}">
       <span class="letter-glyph">${escapeHTML(letter)}</span><span class="letter-name">${letter === "Ñ" ? "eñe" : `letra ${escapeHTML(letter.toLocaleLowerCase("es"))}`}</span>
       ${imageMarkup}
-      <span class="card-status">${status}</span><span class="card-star" aria-hidden="true">${isFavorite("letter", letter) ? "★" : "☆"}</span>
+      <span class="card-star" aria-hidden="true">${isFavorite("letter", letter) ? "★" : "☆"}</span>
     </button>`;
   }).join("") : '<p class="empty-state">No encontramos esa letra.</p>';
   grid.querySelectorAll("[data-letter]").forEach((button) => button.addEventListener("click", () => openDetail("letter", button.dataset.letter)));
@@ -360,11 +482,10 @@ function renderNumbers() {
     const image = resourceImage(null, "numbers", number);
     const reference = image ? "" : referenceImage("numbers", number);
     const imageMarkup = image ? safeImageMarkup(image, `número ${number}`)
-      : reference ? referenceImageMarkup(reference, `número ${number}`, "Variante no confirmada") : "";
-    const status = image ? "Imagen verificada" : "Referencia no validada";
-    return `<button class="number-card${isFavorite("number", number) ? " is-favorite" : ""}" type="button" data-number="${number}" aria-label="Ver número ${number}${reference ? ", referencia de variante no confirmada" : ", imagen verificada"}">
+      : reference ? referenceImageMarkup(reference, `número ${number}`) : "";
+    return `<button class="number-card${isFavorite("number", number) ? " is-favorite" : ""}" type="button" data-number="${number}" aria-label="Ver número ${number}">
       <span class="number-value">${number}</span>${imageMarkup}
-      <span class="card-status">${status}</span><span class="card-star" aria-hidden="true">${isFavorite("number", number) ? "★" : "☆"}</span>
+      <span class="card-star" aria-hidden="true">${isFavorite("number", number) ? "★" : "☆"}</span>
     </button>`;
   }).join("") : '<p class="empty-state">No hay números con imagen disponible en esta búsqueda o rango.</p>';
   grid.querySelectorAll("[data-number]").forEach((button) => button.addEventListener("click", () => openDetail("number", Number(button.dataset.number))));
@@ -390,9 +511,10 @@ function renderDictionary() {
     grid.innerHTML = '<li class="word-list-empty">No encontramos esa palabra.</li>';
     return;
   }
-  grid.innerHTML = words.map((word) =>
-    `<li><button type="button" class="word-list-item" data-word="${escapeHTML(word.word)}" aria-label="Ver imagen de ${escapeHTML(word.word)}">${escapeHTML(word.word)}</button></li>`
-  ).join("");
+  grid.innerHTML = words.map((word) => {
+    const image = `assets/vocabulario/tarjeta-${slug(word.word)}.png`;
+    return `<li><button type="button" class="word-list-item" data-word="${escapeHTML(word.word)}" aria-label="Abrir ficha de ${escapeHTML(word.word)}"><img class="word-card-crop" src="${image}" alt="" loading="lazy" decoding="async"></button></li>`;
+  }).join("");
   grid.querySelectorAll("[data-word]").forEach((button) => button.addEventListener("click", () => openDetail("word", button.dataset.word)));
 }
 
@@ -406,8 +528,7 @@ function getDetailData(type, value) {
       image: verifiedImage || reference,
       verified: Boolean(verifiedImage),
       isReference: Boolean(reference),
-      sourceLabel: reference ? "Variante no confirmada" : "",
-      explanation: reference ? "Esta imagen procede de una lámina compartida; la variante y la procedencia no están confirmadas." : verifiedImage ? "Imagen registrada como verificada." : "Imagen pendiente de incorporación.",
+      explanation: "",
       category: "Alfabeto",
       itemId: String(value)
     };
@@ -421,8 +542,7 @@ function getDetailData(type, value) {
       image: verifiedImage || reference,
       verified: Boolean(verifiedImage),
       isReference: Boolean(reference),
-      sourceLabel: reference ? "Variante no confirmada" : "",
-      explanation: reference ? "Esta imagen procede de una lámina que advierte variaciones entre países y no identifica una variante concreta." : verifiedImage ? "Imagen registrada como verificada." : "Imagen pendiente de incorporación.",
+      explanation: "",
       category: "Números",
       itemId: String(value)
     };
@@ -437,8 +557,7 @@ function getDetailData(type, value) {
     image: verifiedImage || reference,
     verified: verifiedImage ? item.verified === true : false,
     isReference: Boolean(reference),
-    sourceLabel: reference ? "Variante no confirmada" : "",
-    explanation: reference ? "Esta imagen procede de una lámina compartida; la variante y la procedencia no están confirmadas." : item.explanation,
+    explanation: item.explanation,
     category: item.category,
     itemId: item.word,
     item
@@ -447,6 +566,9 @@ function getDetailData(type, value) {
 
 function openDetail(type, value) {
   state.activeDetail = { type, value };
+  speakText(type === "letter"
+    ? LETTER_PRONUNCIATIONS[String(value).toLocaleUpperCase("es")]
+    : type === "number" ? numberName(value) : String(value));
   renderDetail(type, value);
   const dialog = document.getElementById("detailDialog");
   if (!dialog.open) dialog.showModal();
@@ -470,7 +592,7 @@ function renderDetail(type, value) {
     return;
   }
   const imageMarkup = data.isReference
-    ? referenceImageMarkup(data.image, data.title, data.sourceLabel)
+    ? referenceImageMarkup(data.image, data.title)
     : safeImageMarkup(data.image, data.title, "detail-image", data.verified !== false);
   const image = data.image
     ? `<div class="image-frame">${imageMarkup}<button class="zoom-image" type="button" data-zoom aria-label="Ampliar imagen">⤢ Ampliar imagen</button></div>`
@@ -483,17 +605,16 @@ function renderDetail(type, value) {
     const next = numbers[currentIndex + 1];
     navigation = `<div class="detail-navigation"><button type="button" data-detail-nav="${previous ?? ""}" ${previous === undefined ? "disabled" : ""}>← Anterior</button><button type="button" data-detail-nav="${next ?? ""}" ${next === undefined ? "disabled" : ""}>Siguiente →</button></div>`;
   }
-  const upload = type === "word" ? `<div class="image-upload-box"><label for="detailImageUpload">Agregar o reemplazar imagen local</label><input id="detailImageUpload" type="file" accept="image/png,image/jpeg,image/webp"><label class="check-label"><input id="detailVerified" type="checkbox" ${data.item.verified && data.image ? "checked" : ""}><span>Confirmo que la fuente y variante de esta seña han sido verificadas.</span></label><button class="button button-secondary" type="button" data-save-image>Guardar imagen</button></div>` : "";
-  const imageStatus = data.image
-    ? data.isReference ? data.sourceLabel : data.verified === false ? "Imagen local pendiente de validación" : "Imagen verificada"
-    : "Imagen pendiente de incorporación";
+  const upload = type === "word" ? `<div class="image-upload-box"><label for="detailImageUpload">Agregar o reemplazar imagen local</label><input id="detailImageUpload" type="file" accept="image/png,image/jpeg,image/webp"><label class="check-label"><input id="detailVerified" type="checkbox" ${data.item.verified && data.image ? "checked" : ""}><span>Confirmo que esta imagen es adecuada para el aprendizaje.</span></label><button class="button button-secondary" type="button" data-save-image>Guardar imagen</button></div>` : "";
+  const explanation = data.explanation ? `<p>${escapeHTML(data.explanation)}</p>` : "";
   content.innerHTML = `<div class="detail-heading"><span class="eyebrow">${escapeHTML(data.category)}</span><h2>${escapeHTML(data.title)}</h2><p>${escapeHTML(data.subtitle)}</p></div>
-    <div class="detail-body">${image}<div class="detail-info"><span class="verified-label${data.verified === true ? " verified" : ""}"><i></i>${imageStatus}</span><p>${escapeHTML(data.explanation)}</p>
+    <div class="detail-body">${image}<div class="detail-info">${explanation}
       <button class="button ${isFavorite(type, data.itemId) ? "button-secondary" : "button-primary"}" type="button" data-toggle-favorite>${isFavorite(type, data.itemId) ? "★ Quitar de favoritos" : "☆ Guardar en favoritos"}</button>${upload}${navigation}</div></div>`;
   content.querySelector("[data-toggle-favorite]").addEventListener("click", () => toggleFavorite(type, data.itemId));
   content.querySelector("[data-zoom]")?.addEventListener("click", () => showZoom(data.image, data.title));
   content.querySelectorAll("[data-detail-nav]").forEach((button) => button.addEventListener("click", () => {
     state.activeDetail.value = Number(button.dataset.detailNav);
+    speakText(numberName(state.activeDetail.value));
     renderDetail(type, state.activeDetail.value);
   }));
   content.querySelector("[data-save-image]")?.addEventListener("click", () => saveExistingWordImage(data.item, content));
@@ -503,9 +624,7 @@ function renderDetail(type, value) {
 function showZoom(image, label) {
   const dialog = document.getElementById("detailDialog");
   const content = document.getElementById("detailContent");
-  const detail = state.activeDetail && getDetailData(state.activeDetail.type, state.activeDetail.value);
-  const status = detail?.isReference ? detail.sourceLabel : detail?.verified === false ? "Imagen local pendiente de validación" : "Imagen verificada";
-  content.innerHTML = `<div class="zoom-view"><img src="${escapeHTML(image)}" alt="${status}: ${escapeHTML(label)}"><p>${escapeHTML(label)} · ${status}</p><button class="button button-secondary" type="button" data-back-detail>Volver a la ficha</button></div>`;
+  content.innerHTML = `<div class="zoom-view"><img src="${escapeHTML(image)}" alt="${escapeHTML(label)}"><p>${escapeHTML(label)}</p><button class="button button-secondary" type="button" data-back-detail>Volver a la ficha</button></div>`;
   content.querySelector("[data-back-detail]").addEventListener("click", () => {
     if (state.activeDetail) renderDetail(state.activeDetail.type, state.activeDetail.value);
   });
@@ -692,7 +811,10 @@ function renderQuiz() {
       game.scored = true;
       updateGameScore(game.correct, game.questionCount);
     }
-    document.querySelector("[data-play-again]").addEventListener("click", () => startQuiz(game.game));
+    document.querySelector("[data-play-again]").addEventListener("click", () => {
+      startQuiz(game.game);
+      speakGameQuestion(true);
+    });
     return;
   }
   const target = game.questionOrder[game.question];
@@ -738,9 +860,17 @@ function renderQuiz() {
     });
     const correctLabel = isCompleteGame ? game.correctAnswer.toLocaleUpperCase("es") : target.word;
     panel.querySelector("#quizFeedback").textContent = correct ? "¡Correcto! Muy bien." : `La respuesta correcta es ${correctLabel}.`;
+    speakText(correct
+      ? "¡Correcto! Muy bien. ¡Sigue así!"
+      : `No pasa nada. La respuesta correcta es ${correctLabel}. ¡Sigue intentándolo!`);
     const next = panel.querySelector("[data-next-question]");
     next.hidden = false;
-    next.addEventListener("click", () => { game.question++; game.answered = false; renderQuiz(); }, { once: true });
+    next.addEventListener("click", () => {
+      game.question++;
+      game.answered = false;
+      renderQuiz();
+      speakGameQuestion();
+    }, { once: true });
   }));
 }
 
@@ -767,13 +897,6 @@ function attachEvents() {
     if (otherInput) otherInput.value = input.value;
     renderDictionary();
   }));
-  document.querySelectorAll("[data-query]").forEach((button) => button.addEventListener("click", () => {
-    state.query = button.dataset.query;
-    document.getElementById("homeSearch").value = state.query;
-    document.getElementById("dictionarySearch").value = state.query;
-    renderDictionary();
-    navigate("diccionario");
-  }));
   document.getElementById("letterSearch").addEventListener("input", renderLetters);
   document.getElementById("numberSearch").addEventListener("input", renderNumbers);
   document.querySelector(".range-switch").addEventListener("click", (event) => {
@@ -791,6 +914,7 @@ function attachEvents() {
     state.game = tab.dataset.game;
     state.gameState = null;
     renderGame();
+    speakGameQuestion(true);
   }));
   document.getElementById("detailDialog").addEventListener("click", (event) => {
     if (event.target === event.currentTarget) event.currentTarget.close();

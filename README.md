@@ -1,6 +1,6 @@
 # SEÑAS CONECTA · Lengua de señas
 
-Aplicación local e interactiva para explorar el alfabeto español, números y vocabulario visual. Solo utiliza HTML, CSS, JavaScript, JSON y almacenamiento local del navegador.
+Aplicación local e interactiva para explorar el alfabeto español, números y vocabulario visual. Utiliza HTML, CSS, JavaScript, JSON y almacenamiento del navegador.
 
 ## Ejecutar con Live Server
 
@@ -9,20 +9,22 @@ Aplicación local e interactiva para explorar el alfabeto español, números y v
 3. Haz clic derecho en `index.html` y selecciona **Open with Live Server**.
 4. La aplicación carga sus datos JSON desde `data/`; no la abras como archivo `file://`.
 
-No requiere dependencias, cuentas, claves, servicios externos ni conexión a API.
+No requiere instalación, cuentas, claves, servicios externos ni conexión a API.
 
 ## Secciones
 
-- **Inicio:** acceso rápido al buscador y las secciones.
+- **Inicio:** es la página que se abre al entrar. La ilustración cálida compartida cubre el fondo completo, detrás de la bienvenida y las secciones de acceso.
+- **Alfabeto, Números, Palabras, Juegos y Mis favoritos:** conservan su estructura y muestran el fondo estrellado compartido detrás del contenido.
 - **Alfabeto:** las 27 letras, incluida la Ñ, con filtro y ficha individual.
 - **Números:** muestra únicamente los números del 0 al 100 que tienen una imagen disponible; permite filtrar por rango y buscar.
-- **Palabras:** muestra las 40 palabras de las dos láminas de vocabulario, en su orden original. La lista aparece al abrir la sección; escribir filtra coincidencias y borrar la búsqueda restaura las 40. Selecciona una palabra para ver únicamente su imagen y el control de favoritos; la búsqueda no distingue mayúsculas ni tildes.
+- **Palabras:** muestra las 40 palabras en su orden original, cada una con el recorte de su tarjeta de texto como miniatura (no es una imagen de seña). La lista aparece al abrir la sección; escribir filtra coincidencias y borrar la búsqueda restaura las 40. Selecciona una para abrir su ficha con la imagen de referencia y el control de favoritos; la búsqueda no distingue mayúsculas ni tildes.
+- **Voz:** cuando se selecciona una letra, número o palabra, la API de voz del navegador pronuncia su nombre en español. En los juegos lee una instrucción breve al inicio de cada reto y, después, las preguntas y respuestas con mensajes motivadores. No se reproduce automáticamente al abrir la página; si hay voces españolas disponibles, se prioriza una voz femenina cuando el navegador permite identificarla.
 - **Juegos:** ¿Qué palabra es? y Completa la palabra. Ambos usan ilustraciones educativas SVG locales relacionadas con cada respuesta, no representaciones de señas. Las respuestas correctas e incorrectas tienen sonidos distintos; al acertar caen estrellas. Cada partida nueva evita las palabras de la ronda anterior cuando hay suficientes palabras disponibles.
 - **Mis favoritos:** guarda y elimina letras, números y palabras.
 
 ## Imágenes y procedencia
 
-Las imágenes de referencia y los recursos validados se distinguen en las tarjetas. La variante y procedencia de las láminas compartidas no están confirmadas; por ello, no se presentan como universales.
+Las tarjetas muestran las imágenes sin etiquetas repetidas de estado. La información de validación se conserva en los datos locales para evitar presentar las referencias como universales. Las miniaturas de Palabras son recortes de las tarjetas de texto, no representaciones de señas.
 
 Las cuatro láminas originales y sus 88 recortes están en `assets/referencias-lengua-senas/`: 27 letras, 21 referencias numéricas (incluido el ejemplo compuesto 37) y 40 palabras. Los números sin imagen no aparecen en la cuadrícula. Los recortes de referencia no se utilizan en los juegos.
 

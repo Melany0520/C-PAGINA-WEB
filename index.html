@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f4ff">
+  <meta name="theme-color" content="#090d25">
   <meta name="description" content="Aplicación interactiva para explorar el alfabeto, números y vocabulario de lengua de señas.">
   <title>SEÑAS CONECTA — Lengua de señas</title>
-  <link rel="stylesheet" href="styles.css?v=feedback-stars-word-image-2">
-  <script src="script.js?v=feedback-stars-word-image-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=word-cards-8">
+  <link rel="icon" href="data:,">
+  <script src="script.js?v=word-crops-6" defer></script>
 </head>
-<body>
+<body class="galaxy-home">
   <a class="skip-link" href="#appMain">Saltar al contenido</a>
   <aside class="sidebar" id="sidebar">
     <button class="brand" type="button" data-nav="inicio" aria-label="SEÑAS CONECTA, inicio">
@@ -18,10 +19,10 @@
     </button>
     <p class="nav-caption">APRENDER</p>
     <nav class="main-nav" aria-label="Menú principal">
-      <button class="nav-link" type="button" data-nav="inicio"><span>⌂</span>Inicio</button>
+      <button class="nav-link active" type="button" data-nav="inicio" aria-current="page"><span>⌂</span>Inicio</button>
       <button class="nav-link" type="button" data-nav="alfabeto"><span>▤</span>Alfabeto <small>27</small></button>
       <button class="nav-link" type="button" data-nav="numeros"><span>№</span>Números <small>0–100</small></button>
-      <button class="nav-link active" type="button" data-nav="diccionario" aria-current="page"><span>⌕</span>Palabras</button>
+      <button class="nav-link" type="button" data-nav="diccionario"><span>⌕</span>Palabras</button>
       <button class="nav-link" type="button" data-nav="juegos"><span>✳</span>Juegos</button>
     </nav>
     <p class="nav-caption nav-caption-bottom">TU ESPACIO</p>
@@ -35,52 +36,43 @@
   <main class="app-shell" id="appMain">
     <header class="topbar">
       <button id="menuToggle" class="mobile-menu" type="button" aria-label="Abrir menú" aria-expanded="false">☰</button>
-      <div class="breadcrumb"><span>SEÑAS CONECTA</span><b>/</b><strong id="currentPageName">Palabras</strong></div>
+      <div class="breadcrumb"><span>SEÑAS CONECTA</span><b>/</b><strong id="currentPageName">Inicio</strong></div>
       <div class="topbar-actions"><span class="local-status"><i></i> Tus datos se guardan en este dispositivo</span><button class="avatar" type="button" data-nav="favoritos" aria-label="Abrir mis favoritos">SC</button></div>
     </header>
 
-    <section class="view" id="view-inicio" data-view="inicio" hidden>
-      <div class="welcome-row">
-        <div><span class="eyebrow"><span class="eyebrow-dot"></span> TU ESPACIO DE APRENDIZAJE</span><h1>Hola, <span>explorador.</span></h1><p>¿Qué te gustaría descubrir hoy?</p></div>
-        <div class="welcome-mark" aria-hidden="true"><span>✳</span><i></i><i></i></div>
-      </div>
-      <div class="home-search">
-        <div class="home-search-copy"><span class="eyebrow eyebrow-on-dark">PALABRAS</span><h2>¿Qué palabra deseas aprender?</h2><p>Busca una palabra y explora su imagen.</p></div>
-        <form class="search-form home-search-form" data-search-form>
-          <label class="sr-only" for="homeSearch">¿Qué palabra deseas aprender?</label><span aria-hidden="true">⌕</span><input id="homeSearch" data-search-input placeholder="Ej. Hola, familia, agua..." autocomplete="off"><button type="submit">Buscar <b aria-hidden="true">→</b></button>
-        </form>
-        <div class="home-search-bottom"><span>PRUEBA CON</span><button type="button" data-query="Hola">Hola</button><button type="button" data-query="Gracias">Gracias</button><button type="button" data-query="Familia">Familia</button><button type="button" data-query="Agua">Agua</button></div>
+    <section class="view active" id="view-inicio" data-view="inicio">
+      <div class="home-hero">
+        <div class="home-hero-copy">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> TU ESPACIO DE APRENDIZAJE</span>
+          <h1>¡Hola, <span>explorador de señas!</span></h1>
+          <p class="welcome-today">¡Hoy vamos a descubrir muchas cosas nuevas!</p>
+          <p class="welcome-motivation">Cada seña es una nueva forma de comunicarnos, compartir y comprender el mundo. ¡Aprendamos juntos!</p>
+        </div>
       </div>
       <div class="home-section-heading"><div><span class="eyebrow">EXPLORA LA LENGUA DE SEÑAS</span><h2>Tu aprendizaje, a tu manera</h2></div><span class="subtle-copy">Elige una sección para comenzar</span></div>
       <div class="shortcut-grid">
-        <button class="shortcut-card shortcut-lilac" type="button" data-nav="alfabeto"><span class="shortcut-icon">Aa</span><span class="shortcut-arrow">↗</span><strong>Alfabeto</strong><small>Las 27 letras del español</small><span class="shortcut-meta">Variante no confirmada</span></button>
-        <button class="shortcut-card shortcut-blue" type="button" data-nav="numeros"><span class="shortcut-icon">123</span><span class="shortcut-arrow">↗</span><strong>Números</strong><small>Consulta los números con imagen</small><span class="shortcut-meta">Variante no confirmada</span></button>
+        <button class="shortcut-card shortcut-lilac" type="button" data-nav="alfabeto"><span class="shortcut-icon">Aa</span><span class="shortcut-arrow">↗</span><strong>Alfabeto</strong><small>Las 27 letras del español</small></button>
+        <button class="shortcut-card shortcut-blue" type="button" data-nav="numeros"><span class="shortcut-icon">123</span><span class="shortcut-arrow">↗</span><strong>Números</strong><small>Consulta los números con imagen</small></button>
         <button class="shortcut-card shortcut-turquoise" type="button" data-nav="diccionario"><span class="shortcut-icon">Aa</span><span class="shortcut-arrow">↗</span><strong>Palabras</strong><small>Explora las palabras de las láminas</small><span class="shortcut-meta"><span id="vocabularyCount">40</span> palabras disponibles</span></button>
         <button class="shortcut-card shortcut-yellow" type="button" data-nav="juegos"><span class="shortcut-icon">✳</span><span class="shortcut-arrow">↗</span><strong>Juegos</strong><small>Practica con retos de vocabulario</small><span class="shortcut-meta">2 actividades interactivas</span></button>
       </div>
-      <div class="home-footnote"><span>ⓘ</span><p>Las láminas compartidas contienen referencias visuales cuya variante y procedencia no están confirmadas. Las lenguas de señas son diversas; estas imágenes no deben considerarse universales.</p></div>
     </section>
 
     <section class="view" id="view-alfabeto" data-view="alfabeto" hidden>
       <div class="page-heading"><div><span class="eyebrow">REFERENCIA VISUAL · LENGUA DE SEÑAS</span><h1>El <span>alfabeto</span></h1><p>Explora las 27 letras del alfabeto español. Selecciona una tarjeta para ampliar su ficha.</p></div><div class="heading-stat"><strong>27</strong><span>LETRAS</span></div></div>
-      <div class="toolbar"><label class="field-search"><span aria-hidden="true">⌕</span><input id="letterSearch" type="search" placeholder="Buscar letra..." aria-label="Buscar letra"></label><span class="toolbar-note"><span class="pending-dot"></span> Referencias sujetas a identificación y validación</span></div>
-      <div class="resource-disclaimer reference-provenance-note"><strong>Variante no confirmada:</strong> las imágenes proceden de una lámina compartida, pero su variante y procedencia no están confirmadas. No representan todas las lenguas de señas.</div>
+      <div class="toolbar"><label class="field-search"><span aria-hidden="true">⌕</span><input id="letterSearch" type="search" placeholder="Buscar letra..." aria-label="Buscar letra"></label></div>
       <div class="letter-grid" id="letterGrid"></div>
-      <div class="resource-disclaimer"><strong>La procedencia de estas imágenes se indica para evitar generalizaciones.</strong> Añade imágenes con fuente y variante identificadas en <code>assets/alfabeto/</code> para ampliar la colección.</div>
     </section>
 
     <section class="view" id="view-numeros" data-view="numeros" hidden>
       <div class="page-heading"><div><span class="eyebrow">REFERENCIA VISUAL · LENGUA DE SEÑAS</span><h1>Los <span>números</span></h1><p>Consulta los números con imagen disponible entre 0 y 100. Selecciona una tarjeta para ver su ficha.</p></div><div class="heading-stat"><strong id="numberAvailableCount">0</strong><span>CON IMAGEN</span></div></div>
       <div class="toolbar number-toolbar"><label class="field-search"><span aria-hidden="true">⌕</span><input id="numberSearch" type="search" inputmode="numeric" placeholder="Buscar un número..." aria-label="Buscar número entre cero y cien"></label><div class="range-switch" role="group" aria-label="Filtrar números"><button class="range-button active" type="button" data-number-range="0-20" aria-pressed="true">0–20</button><button class="range-button" type="button" data-number-range="21-100" aria-pressed="false">21–100</button><button class="range-button" type="button" data-number-range="all" aria-pressed="false">Todos</button></div></div>
-      <div class="resource-disclaimer reference-provenance-note"><strong>Procedencia de las imágenes:</strong> la lámina numérica no identifica una variante concreta. La cuadrícula solo muestra números que cuentan con una imagen disponible.</div>
       <div class="number-grid" id="numberGrid"></div>
-      <div class="resource-disclaimer"><strong>La variante de estos recortes no está confirmada.</strong> Añade imágenes con fuente y variante verificadas en <code>assets/numeros/</code>.</div>
     </section>
 
-    <section class="view active" id="view-diccionario" data-view="diccionario">
+    <section class="view" id="view-diccionario" data-view="diccionario" hidden>
       <div class="page-heading dictionary-heading"><div><span class="eyebrow">PALABRAS DE LAS LÁMINAS</span><h1>Palabras</h1><p>Selecciona cualquier palabra para ver su imagen.</p></div></div>
       <div class="dictionary-search-card"><label for="dictionarySearch">Buscar una palabra</label><form class="search-form dictionary-search-form" data-search-form><span aria-hidden="true">⌕</span><input id="dictionarySearch" data-search-input placeholder="Escribe una palabra..." autocomplete="off"><button type="submit">BUSCAR <span aria-hidden="true">→</span></button></form><span class="search-hint">Escribe para filtrar o deja el campo vacío para ver las 40 palabras. Se reconocen mayúsculas y palabras sin tilde.</span></div>
-      <div class="resource-disclaimer reference-provenance-note"><strong>Lista completa:</strong> incluye únicamente las palabras que aparecen en las dos láminas compartidas. Al seleccionar una, se abre su imagen con la procedencia indicada.</div>
       <ul id="dictionaryResults" class="word-list" aria-label="Palabras de las láminas"></ul>
     </section>
 
@@ -103,7 +95,7 @@
       </div>
     </section>
 
-    <footer class="app-footer"><span>SEÑAS CONECTA <i>·</i> LENGUA DE SEÑAS</span><span>La procedencia y variante de las referencias se indican cuando están disponibles.</span></footer>
+    <footer class="app-footer"><span>SEÑAS CONECTA <i>·</i> LENGUA DE SEÑAS</span></footer>
   </main>
 
   <dialog id="detailDialog" class="modal">
